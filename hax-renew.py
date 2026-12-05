@@ -10,6 +10,12 @@ from typing import Dict, Any, List, Tuple, Optional
 from DrissionPage import ChromiumPage, ChromiumOptions
 from gen_singbox_config import setup_proxy
 
+# ── 代理优先开关 ───────────────────────────────────────────────────────
+# 设置了可用代理时，全程沿用代理出口，不再丢弃代理重建 WARP 浏览器；
+# 只有代理未配置或连接失败时才回退到软件自带的 WARP。
+# 由 main() 在代理配置完成后根据 proxy 是否可用自动设置。
+HAX_SKIP_WARP = False
+
 try:
     from bs4 import BeautifulSoup
     HAS_BS4 = True
@@ -2763,6 +2769,9 @@ def _renew_start_tg_listener(proxy: str = None, since: datetime = None):
 
 def handoff_browser_to_warp(browser, target_url: Optional[str] = None) -> bool:
     """关闭带 sing-box 代理的 Chromium，重建无代理实例交给系统 WARP。"""
+    if HAX_SKIP_WARP:
+        print("  [INFO] 代理优先：跳过 WARP 浏览器重建，继续沿用当前代理浏览器")
+        return True
     old_page = browser.page
     try:
         cookies = old_page.cookies(all_domains=True, all_info=True)
@@ -3434,6 +3443,9 @@ def check_ip(proxy: str = None) -> str:
 
 def restart_warp(proxy: str = None):
     """重启 WARP 以更换出口 IP（参考 demo/main.py）"""
+    if HAX_SKIP_WARP:
+        print("  [INFO] 代理优先：跳过 WARP 换 IP，继续沿用当前代理出口")
+        return True
     return get_warp_manager().rotate_ip(proxy=proxy,
                                         max_attempts=MAX_WARP_ROTATE_ATTEMPTS)
 
@@ -3662,6 +3674,7 @@ def _send_tg_report(results, masked_phone, tg_token, tg_chat, ip_info):
 
 
 def main():
+    global HAX_SKIP_WARP
     # ── 正常续期流程 ─────────────────────────────────────────────────
     # 校验必填环境变量
     if not BATCH:
@@ -3767,6 +3780,14 @@ def main():
 
     else:
         ip_info = check_ip()
+
+    # 代理优先：代理配置成功（proxy 非空）→ 全程沿用代理出口，跳过所有 WARP 切换；
+    # 代理未配置或连接失败（proxy 为空/None）→ 保持默认，回退软件自带 WARP。
+    HAX_SKIP_WARP = bool(proxy)
+    if HAX_SKIP_WARP:
+        print(f"[INFO] 代理优先已启用：全程沿用代理出口 ({ip_info})，不再切换 WARP")
+    else:
+        print("[INFO] 未检测到可用代理：将在最终提交阶段使用软件自带 WARP")
 
     display = setup_display()
     results = []
