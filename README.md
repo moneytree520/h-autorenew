@@ -65,7 +65,7 @@ phone,tg_bot_token,tg_chat_id,tg_api_id,tg_api_hash,tg_session
 
 | 变量 | 必填 | 默认值 | 说明 |
 |---|---|---|---|
-| `PROXY_URL` | ❌ | - | 代理 URL（支持 vless/vmess/trojan/ss/hy2/tuic/anytls/socks5） |
+| `PROXY_URL` | ❌ | - | 代理 URL（支持 vless/vmess/trojan/ss/hy2/tuic/anytls/socks5）。**尽量使用住宅代理**，机房 IP 更容易触发站点风控 |
 | `SOCKS_PORT` | ❌ | `10808` | 本地 SOCKS 代理端口 |
 | `SCREENSHOT_DIR` | ❌ | `output/screenshots` | 截图保存目录 |
 | `DEBUG_FLAG` | ❌ | `0` | 设为 `1` 输出调试日志 |
@@ -118,8 +118,8 @@ BATCH='...' python3 setup_tg_session.py <验证码> <密码>
 
 | 工作流 | 文件 | 用途 |
 |---|---|---|
-| Hax Auto Renew | `.github/workflows/hax-renew.yml` | hax.co.id 自动续期，每 12 小时执行一次 |
-| Woiden Auto Renew | `.github/workflows/woiden-renew.yml` | woiden.id 自动续期，每 12 小时执行一次（与 hax 错开 6 小时） |
+| Hax Auto Renew | `.github/workflows/hax-renew.yml` | hax.co.id 自动续期，每 **12 小时**执行一次（cron `8 */12 * * *`，北京时间 08:08 / 20:08） |
+| Woiden Auto Renew | `.github/workflows/woiden-renew.yml` | woiden.id 自动续期，每 **8 小时**执行一次（cron `32 */8 * * *`，北京时间 00:32 / 08:32 / 16:32） |
 
 ### 配置 Secrets
 
@@ -128,7 +128,7 @@ BATCH='...' python3 setup_tg_session.py <验证码> <密码>
 | Secret 名称 | 必填 | 说明 |
 |---|---|---|
 | `BATCH` | 是 | 账号列表，格式：`phone,tg_bot_token,tg_chat_id,tg_api_id,tg_api_hash,tg_session` |
-| `PROXY_URL` | 否 | 代理 URL（sing-box 模式） |
+| `PROXY_URL` | 否 | 代理 URL（sing-box 模式）。**尽量使用住宅代理**，机房 IP 更容易触发站点风控 |
 | `SOCKS_PORT` | 否 | SOCKS 端口（默认 10808） |
 
 ### 工作流行为
@@ -140,7 +140,9 @@ BATCH='...' python3 setup_tg_session.py <验证码> <密码>
 
 ## 代理配置
 
-通过 `PROXY_URL` 传入代理 URL，由 `gen_singbox_config.py` 自动转换为 sing-box 配置：
+通过 `PROXY_URL` 传入代理 URL，由 `gen_singbox_config.py` 自动转换为 sing-box 配置。
+
+> **推荐尽量使用住宅代理（residential proxy）**：Hax / Woiden 对机房 IP 的风控更严格，住宅出口更接近真实用户，验证码和 Turnstile 通过率更高。配置了 `PROXY_URL` 后脚本会全程走该代理出口、跳过 WARP 切 IP，所以代理本身的出口质量直接决定续期成功率；若某个出口被拦截，换一个更干净的住宅代理即可。
 
 | 协议 | 传输层 | TLS 选项 |
 |---|---|---|
