@@ -114,12 +114,12 @@ BATCH='...' python3 setup_tg_session.py <验证码> <密码>
 
 ## GitHub Actions 自动化
 
-项目内置 GitHub Actions 工作流：
+项目内置 GitHub Actions 工作流。GitHub Actions 的 cron **使用 UTC 时间**，不是北京时间。下表同时列出 UTC 原值和北京时间换算：
 
-| 工作流 | 文件 | 用途 |
+| 工作流 | 文件 | 频率与触发时间 |
 |---|---|---|
-| Hax Auto Renew | `.github/workflows/hax-renew.yml` | hax.co.id 自动续期，每 **12 小时**执行一次（cron `8 */12 * * *`，北京时间 08:08 / 20:08） |
-| Woiden Auto Renew | `.github/workflows/woiden-renew.yml` | woiden.id 自动续期，每 **8 小时**执行一次（cron `32 */8 * * *`，北京时间 00:32 / 08:32 / 16:32） |
+| Hax Auto Renew | `.github/workflows/hax-renew.yml` | hax.co.id 自动续期，每 **12 小时**一次。cron（UTC）`8 */12 * * *` → UTC 00:08 / 12:08 → **北京时间 08:08 / 20:08** |
+| Woiden Auto Renew | `.github/workflows/woiden-renew.yml` | woiden.id 自动续期，每 **8 小时**一次。cron（UTC）`32 */8 * * *` → UTC 00:32 / 08:32 / 16:32 → **北京时间 08:32 / 16:32 / 00:32（次日）** |
 
 ### 配置 Secrets
 
