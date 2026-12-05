@@ -276,8 +276,6 @@ jobs:
           echo "[INFO] sing-box $(./sing-box version | head -1)"
 
       - name: 执行续期
-        env:
-          WOIDEN_MIN_VALID_DAYS: ${{ vars.WOIDEN_MIN_VALID_DAYS || '2' }}
         run: |
           set -o pipefail
           echo "[INFO] 开始续期: 账号 #${{ matrix.account.index }} (${{ env.ACCOUNT_MASK }})"
