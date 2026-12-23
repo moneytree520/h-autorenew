@@ -35,20 +35,25 @@ jobs:
           sleep 1
           ./sing-box run -c sing-box_config.json > sing-box.log 2>&1 &
           sleep 4
-          echo "=== 出口 IP 测试 ==="
-          if curl -sS --max-time 20 --socks5-hostname "127.0.0.1:${SOCKS_PORT}" \
-              "http://ip-api.com/json/?fields=status,query,countryCode,isp,as" > ip.json 2> curl.err; then
-            cat ip.json
-            echo ""
-            if grep -q '"status":"success"' ip.json; then
-              echo "PROXY_CHECK: OK"
-              pkill -f sing-box 2>/dev/null || true
-              exit 0
+          echo "=== 出口 IP 测试（多目标）==="
+          OK=0
+          for TARGET in "https://www.cloudflare.com/cdn-cgi/trace" "https://api.ipify.org" "http://ip-api.com/json/?fields=status,query,countryCode,isp,as"; do
+            echo "--- $TARGET ---"
+            if curl -sS --max-time 15 --socks5-hostname "127.0.0.1:${SOCKS_PORT}" "$TARGET" > out.txt 2> curl.err; then
+              head -c 400 out.txt
+              echo ""
+              if [ -s out.txt ] && ! grep -q '"status":"fail"' out.txt; then
+                OK=1
+                break
+              fi
             fi
+            cat curl.err 2>/dev/null || true
+          done
+          if [ "$OK" = "1" ]; then
+            echo "PROXY_CHECK: OK"
+          else
+            echo "=== sing-box.log ==="
+            cat sing-box.log 2>/dev/null || true
+            echo "PROXY_CHECK: FAILED"
           fi
-          echo "=== curl 错误 ==="
-          cat curl.err 2>/dev/null || true
-          echo "=== sing-box.log ==="
-          cat sing-box.log 2>/dev/null || true
-          echo "PROXY_CHECK: FAILED"
           pkill -f sing-box 2>/dev/null || true
