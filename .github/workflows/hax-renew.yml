@@ -221,8 +221,8 @@ jobs:
       MAX_WARP_RETRIES: "20"
       # 单次 restart_warp 内部 warp-cli 重注册轮数（内层）
       MAX_WARP_ROTATE_ATTEMPTS: "30"
-      # 登录重试次数
-      MAX_LOGIN_RETRIES: "1"
+      # 登录重试次数（页面加载抖动时多给几次机会）
+      MAX_LOGIN_RETRIES: "4"
       # 脚本（hax-renew.py）与工作流同仓库，已由 checkout 检出到根目录，
       # 无需再检出私有仓库。
 
