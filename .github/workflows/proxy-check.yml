@@ -1,0 +1,54 @@
+name: Proxy Connectivity Check
+
+on:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PROXY_CONTENT: ${{ secrets.PROXY_URL }}
+      SOCKS_PORT: "10808"
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v7
+
+      - name: 下载 sing-box
+        run: |
+          SB_VER="1.13.14"
+          ARCHIVE="sing-box-${SB_VER}-linux-amd64.tar.gz"
+          wget -q "https://github.com/SagerNet/sing-box/releases/download/v${SB_VER}/${ARCHIVE}"
+          tar -xzf "$ARCHIVE" -C /tmp/
+          mv "/tmp/sing-box-${SB_VER}-linux-amd64/sing-box" ./sing-box
+          chmod +x ./sing-box
+          echo "[INFO] sing-box $(./sing-box version | head -1)"
+
+      - name: 生成配置并测试出口
+        run: |
+          if [ -z "$PROXY_CONTENT" ]; then
+            echo "PROXY_CHECK: NO_SECRET (PROXY_URL 未配置)"
+            exit 0
+          fi
+          python3 gen_singbox_config.py || { echo "PROXY_CHECK: CONFIG_FAILED"; exit 0; }
+          pkill -f sing-box 2>/dev/null || true
+          sleep 1
+          ./sing-box run -c sing-box_config.json > sing-box.log 2>&1 &
+          sleep 4
+          echo "=== 出口 IP 测试 ==="
+          if curl -sS --max-time 20 --socks5-hostname "127.0.0.1:${SOCKS_PORT}" \
+              "http://ip-api.com/json/?fields=status,query,countryCode,isp,as" > ip.json 2> curl.err; then
+            cat ip.json
+            echo ""
+            if grep -q '"status":"success"' ip.json; then
+              echo "PROXY_CHECK: OK"
+              pkill -f sing-box 2>/dev/null || true
+              exit 0
+            fi
+          fi
+          echo "=== curl 错误 ==="
+          cat curl.err 2>/dev/null || true
+          echo "=== sing-box.log ==="
+          cat sing-box.log 2>/dev/null || true
+          echo "PROXY_CHECK: FAILED"
+          pkill -f sing-box 2>/dev/null || true
