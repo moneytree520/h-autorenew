@@ -214,10 +214,13 @@ jobs:
       # 可选
       SCREENSHOT_DIR: screenshots
       DEBUG_FLAG: "1"
-      # 续期重试次数（外层）
-      MAX_RENEW_RETRIES: "5"
-      # IP 被封时切换 WARP 重试次数（内层）
-      MAX_WARP_RETRIES: "10"
+      # 续期重试次数（外层，实际最多执行该值+1 轮完整流程）
+      # 2026-12-23 起调大：Hax 收紧对 WARP 机房 IP 的人机验证，需更多轮换机会
+      MAX_RENEW_RETRIES: "12"
+      # IP 被封时切换 WARP 重试次数（中层）
+      MAX_WARP_RETRIES: "20"
+      # 单次 restart_warp 内部 warp-cli 重注册轮数（内层）
+      MAX_WARP_ROTATE_ATTEMPTS: "30"
       # 登录重试次数
       MAX_LOGIN_RETRIES: "1"
       # 脚本（hax-renew.py）与工作流同仓库，已由 checkout 检出到根目录，
